@@ -36,7 +36,9 @@ node scripts/import-csv.cjs /path/to/airports.sqlite
 ### `airports`
 
 - Upserts by `icao` (`ON CONFLICT(icao) DO UPDATE`)
-- Requires: ICAO, name, latitude, longitude, elevation, country code
+- Requires: ident, name, latitude, longitude, country code (elevation is optional and may be NULL)
+- Sets `type_source = 'ourairports'` and a derived `status` (not in OurAirports): `closed` when type is `closed`; `military` when the name looks military (Air Force, Air Base, Army Airfield, Naval Air, Marine Corps...) and is not a joint-use `A / B` name; `private` when the name contains "Private"; otherwise `operational`. This is a heuristic.
+- `has_tower` is set to 1 for airports with a tower frequency
 - Uses `countries.csv` to map `country_code` to country name
 
 ### `runways`
@@ -50,60 +52,61 @@ node scripts/import-csv.cjs /path/to/airports.sqlite
 
 - Built from `runways.csv` `le_*` and `he_*` columns
 - Upserts runway-end rows after clearing existing ends for each runway
-- Requires per-end: `ident`, `heading_degT`, `latitude_deg`, `longitude_deg`
+- Requires per-end: `ident` and a heading. If `heading_degT` is blank it is approximated from the runway number (`09` -> 90). Coordinates may be NULL when the source has none
+- Surface codes such as `ASP`, `CON`, `GRS`, `GRE`, `EARTH` are normalized
 
 ### `frequencies`
 
 - Groups by airport and upserts one row per airport in `frequencies`
 - Maps types:
-  - `atis -> atis`
-  - `tower -> tower`
-  - `ground -> ground`
-  - `clearance -> clearance`
-  - `ctaf/unicom -> unicom`
-  - `approach -> approach`
-  - `departure -> departure`
+  - `ATIS -> atis`
+  - `TWR -> tower`
+  - `GND -> ground`
+  - `CLD -> clearance`
+  - `CTAF/UNIC/ATF/UNICOM -> unicom`
+  - `APP -> approach`
+  - `DEP -> departure`
 
 ## Column Mapping
 
 ### Airports CSV -> `airports`
 
-| CSV Column      | DB Column       |
-| --- | --- |
-| `icao_code`     | `icao` |
-| `iata_code`     | `iata` |
-| `gps_code`      | `faa` |
-| `local_code`    | `local` |
-| `name`          | `name` |
-| `type`          | `type` |
-| `latitude_deg`  | `latitude` |
-| `longitude_deg` | `longitude` |
+| CSV Column      | DB Column      |
+| --------------- | -------------- |
+| `ident`         | `icao`         |
+| `iata_code`     | `iata`         |
+| `gps_code`      | `faa`          |
+| `local_code`    | `local`        |
+| `name`          | `name`         |
+| `type`          | `type`         |
+| `latitude_deg`  | `latitude`     |
+| `longitude_deg` | `longitude`    |
 | `elevation_ft`  | `elevation_ft` |
 | `iso_country`   | `country_code` |
-| `iso_region`    | `state` |
-| `municipality`  | `city` |
+| `iso_region`    | `state`        |
+| `municipality`  | `city`         |
 
 ### Runways CSV -> `runways`
 
-| CSV Column      | DB Column |
-| --- | --- |
-| `id`            | `id` |
+| CSV Column      | DB Column                             |
+| --------------- | ------------------------------------- |
+| `id`            | `id`                                  |
 | `airport_ident` | `airport_id` (lookup by airport ICAO) |
-| `length_ft`     | `length_ft` |
-| `width_ft`      | `width_ft` |
-| `surface`       | `surface` (normalized) |
-| `lighted`       | `lighted` |
+| `length_ft`     | `length_ft`                           |
+| `width_ft`      | `width_ft`                            |
+| `surface`       | `surface` (normalized)                |
+| `lighted`       | `lighted`                             |
 
 ### Runways CSV -> `runway_ends`
 
-| CSV Column | DB Column |
-| --- | --- |
-| `le_ident` / `he_ident` | `ident` |
-| `le_heading_degT` / `he_heading_degT` | `heading_degT` |
-| `le_latitude_deg` / `he_latitude_deg` | `latitude_deg` |
-| `le_longitude_deg` / `he_longitude_deg` | `longitude_deg` |
+| CSV Column                                                | DB Column                |
+| --------------------------------------------------------- | ------------------------ |
+| `le_ident` / `he_ident`                                   | `ident`                  |
+| `le_heading_degT` / `he_heading_degT`                     | `heading_degT`           |
+| `le_latitude_deg` / `he_latitude_deg`                     | `latitude_deg`           |
+| `le_longitude_deg` / `he_longitude_deg`                   | `longitude_deg`          |
 | `le_displaced_threshold_ft` / `he_displaced_threshold_ft` | `displaced_threshold_ft` |
-| `le_elevation_ft` / `he_elevation_ft` | `elevation_ft` |
+| `le_elevation_ft` / `he_elevation_ft`                     | `elevation_ft`           |
 
 ## Expected Output
 
