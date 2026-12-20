@@ -27,7 +27,7 @@ If a record is wrong here, the expected path is:
 ## What Not To Contribute Here
 
 - Manual edits to airport/runway/frequency facts that are not yet in OurAirports
-- New primary data sources that bypass OurAirports without maintainer approval
+- New primary data sources that bypass OurAirports without maintainer approval (the FAA NASR merge is approved; see `docs/sources.md`)
 
 ## Local Setup
 

@@ -37,7 +37,7 @@
     "publish-packages": "changeset publish",
     "copy-entry": "node scripts/build-entry.js",
     "generate-db": "node scripts/generate-db.js",
-    "import-data": "node scripts/import-csv.cjs",
+    "import-data": "node scripts/import-csv.cjs && node scripts/import-nasr.cjs",
     "release:github": "node scripts/github-release.js",
     "verify:dist-db": "node -e \"import fs from 'node:fs'; if (!fs.existsSync('dist/airports.sqlite')) { console.error('Missing dist/airports.sqlite. Run npm run build:full first.'); process.exit(1); }\"",
     "prepublishOnly": "npm run verify:dist-db && npm run build",

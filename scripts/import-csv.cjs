@@ -304,6 +304,10 @@ class CSVImporter {
       let headingDegT = this.toNumber(
         row[columnMap[`${def.side}_heading_degt`]]
       );
+      // Some source rows carry out-of-range headings (e.g. 362).
+      if (headingDegT !== null && (headingDegT < 0 || headingDegT > 360)) {
+        headingDegT = ((headingDegT % 360) + 360) % 360;
+      }
       if (headingDegT === null) {
         // Fall back to the runway number (e.g. "09" -> 90, "27L" -> 270).
         // This is a magnetic approximation, good enough when true heading is absent.
