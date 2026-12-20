@@ -28,7 +28,7 @@ function resolveCsvDir() {
     ];
 
     const hasAll = required.every((file) =>
-      fs.existsSync(path.join(dir, file)),
+      fs.existsSync(path.join(dir, file))
     );
     if (hasAll) {
       return dir;
@@ -145,7 +145,21 @@ class CSVImporter {
   normalizeSurface(surface) {
     if (!surface) return "unknown";
 
-    const normalized = surface.toUpperCase();
+    const normalized = surface.trim().toUpperCase();
+
+    // OurAirports short codes (exact match, so "C" etc. are not guessed at)
+    const codes = {
+      ASP: "asphalt",
+      BIT: "asphalt",
+      CON: "concrete",
+      GRS: "grass",
+      GRE: "grass",
+      EARTH: "dirt",
+      GRV: "gravel",
+      MET: "metal",
+      WAT: "water",
+    };
+    if (codes[normalized]) return codes[normalized];
 
     if (normalized.includes("ASPH")) return "asphalt";
     if (normalized.includes("CONC")) return "concrete";
@@ -157,6 +171,23 @@ class CSVImporter {
     if (normalized.includes("WATER")) return "water";
 
     return "unknown";
+  }
+
+  // Status is not in OurAirports; derive it from type and name.
+  // military = name looks like a military field; private = name says so.
+  deriveStatus(type, name) {
+    if (type === "closed") return "closed";
+    // "Civil Airport / Military Base" names are joint-use: civilians can land.
+    if (
+      !name.includes("/") &&
+      /\b(air force|air base|afb|army airfield|aaf|naval air|nas|marine corps|mcas|military)\b/i.test(
+        name
+      )
+    ) {
+      return "military";
+    }
+    if (/\bprivate\b/i.test(name)) return "private";
+    return "operational";
   }
 
   async importAirports() {
@@ -171,8 +202,9 @@ class CSVImporter {
     const upsertAirportStmt = this.db.prepare(`
       INSERT INTO airports (
         icao, iata, faa, local, name, type, latitude, longitude,
-        elevation_ft, country, country_code, state, city, timezone, has_tower
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        elevation_ft, country, country_code, state, city, timezone, has_tower,
+        type_source, status
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(icao) DO UPDATE SET
         iata = excluded.iata,
         faa = excluded.faa,
@@ -187,6 +219,8 @@ class CSVImporter {
         state = excluded.state,
         city = excluded.city,
         timezone = excluded.timezone,
+        type_source = excluded.type_source,
+        status = excluded.status,
         updated_at = CURRENT_TIMESTAMP
     `);
 
@@ -220,12 +254,8 @@ class CSVImporter {
           continue;
         }
 
-        if (
-          latitude === null ||
-          longitude === null ||
-          elevation === null ||
-          !countryCode
-        ) {
+        // Elevation is optional: many heliports and air bases have none.
+        if (latitude === null || longitude === null || !countryCode) {
           this.stats.airports.skipped++;
           continue;
         }
@@ -246,6 +276,8 @@ class CSVImporter {
           city,
           null,
           0,
+          "ourairports",
+          this.deriveStatus(type, name)
         );
 
         this.stats.airports.inserted++;
@@ -269,28 +301,29 @@ class CSVImporter {
 
     for (const def of defs) {
       const ident = row[columnMap[`${def.side}_ident`]]?.trim() || null;
-      const headingDegT = this.toNumber(
-        row[columnMap[`${def.side}_heading_degt`]],
+      let headingDegT = this.toNumber(
+        row[columnMap[`${def.side}_heading_degt`]]
       );
+      if (headingDegT === null) {
+        // Fall back to the runway number (e.g. "09" -> 90, "27L" -> 270).
+        // This is a magnetic approximation, good enough when true heading is absent.
+        const m = ident && ident.match(/^(\d{1,2})[LRCW]?$/);
+        if (m) headingDegT = (parseInt(m[1], 10) % 36) * 10 || 360;
+      }
       const latitudeDeg = this.toNumber(
-        row[columnMap[`${def.side}_latitude_deg`]],
+        row[columnMap[`${def.side}_latitude_deg`]]
       );
       const longitudeDeg = this.toNumber(
-        row[columnMap[`${def.side}_longitude_deg`]],
+        row[columnMap[`${def.side}_longitude_deg`]]
       );
       const displacedThresholdFt = this.toNumber(
-        row[columnMap[`${def.side}_displaced_threshold_ft`]],
+        row[columnMap[`${def.side}_displaced_threshold_ft`]]
       );
       const elevationFt = this.toNumber(
-        row[columnMap[`${def.side}_elevation_ft`]],
+        row[columnMap[`${def.side}_elevation_ft`]]
       );
 
-      if (
-        !ident ||
-        headingDegT === null ||
-        latitudeDeg === null ||
-        longitudeDeg === null
-      ) {
+      if (!ident || headingDegT === null) {
         continue;
       }
 
@@ -319,7 +352,7 @@ class CSVImporter {
     let columnMap = null;
 
     const getAirportStmt = this.db.prepare(
-      "SELECT id FROM airports WHERE icao = ? LIMIT 1",
+      "SELECT id FROM airports WHERE icao = ? LIMIT 1"
     );
 
     const upsertRunwayStmt = this.db.prepare(`
@@ -349,7 +382,7 @@ class CSVImporter {
     `);
 
     const deleteRunwayEndsStmt = this.db.prepare(
-      "DELETE FROM runway_ends WHERE runway_id = ?",
+      "DELETE FROM runway_ends WHERE runway_id = ?"
     );
 
     const upsertRunwayWithEnds = this.db.transaction((runway, ends) => {
@@ -359,7 +392,7 @@ class CSVImporter {
         runway.lengthFt,
         runway.widthFt,
         runway.surface,
-        runway.lighted,
+        runway.lighted
       );
 
       deleteRunwayEndsStmt.run(runway.id);
@@ -373,7 +406,7 @@ class CSVImporter {
           end.latitudeDeg,
           end.longitudeDeg,
           end.displacedThresholdFt,
-          end.elevationFt,
+          end.elevationFt
         );
       }
     });
@@ -445,7 +478,7 @@ class CSVImporter {
     console.log(`  Inserted/Updated: ${this.stats.runways.inserted}`);
     console.log(`  Skipped: ${this.stats.runways.skipped}`);
     console.log(
-      `  Runway Ends Inserted/Updated: ${this.stats.runwayEnds.inserted}`,
+      `  Runway Ends Inserted/Updated: ${this.stats.runwayEnds.inserted}`
     );
     console.log(`  Runway Ends Skipped: ${this.stats.runwayEnds.skipped}`);
   }
@@ -462,11 +495,18 @@ class CSVImporter {
     let columnMap = null;
 
     const getAirportStmt = this.db.prepare(
-      "SELECT id FROM airports WHERE icao = ? LIMIT 1",
+      "SELECT id FROM airports WHERE icao = ? LIMIT 1"
     );
 
     const frequencyMap = {
       atis: "atis",
+      twr: "tower",
+      gnd: "ground",
+      cld: "clearance",
+      app: "approach",
+      dep: "departure",
+      unic: "unicom",
+      atf: "unicom",
       tower: "tower",
       ground: "ground",
       clearance: "clearance",
@@ -521,7 +561,7 @@ class CSVImporter {
       } catch (error) {
         console.error(
           `Error in airport-frequencies.csv line ${lineNum}:`,
-          error.message,
+          error.message
         );
         this.stats.frequencies.skipped++;
       }
@@ -552,11 +592,16 @@ class CSVImporter {
         freqs.clearance || null,
         freqs.unicom || null,
         freqs.approach || null,
-        freqs.departure || null,
+        freqs.departure || null
       );
 
       this.stats.frequencies.inserted++;
     }
+
+    const setTower = this.db.prepare(
+      "UPDATE airports SET has_tower = 1 WHERE id IN (SELECT airport_id FROM frequencies WHERE tower IS NOT NULL)"
+    );
+    console.log(`  Airports flagged has_tower: ${setTower.run().changes}`);
 
     console.log(`  Inserted/Updated: ${this.stats.frequencies.inserted}`);
     console.log(`  Skipped: ${this.stats.frequencies.skipped}`);
@@ -572,16 +617,16 @@ class CSVImporter {
     console.log("=".repeat(50));
 
     console.log(
-      `\nAirports: ${this.stats.airports.inserted} inserted/updated, ${this.stats.airports.skipped} skipped`,
+      `\nAirports: ${this.stats.airports.inserted} inserted/updated, ${this.stats.airports.skipped} skipped`
     );
     console.log(
-      `Runways: ${this.stats.runways.inserted} inserted/updated, ${this.stats.runways.skipped} skipped`,
+      `Runways: ${this.stats.runways.inserted} inserted/updated, ${this.stats.runways.skipped} skipped`
     );
     console.log(
-      `Runway Ends: ${this.stats.runwayEnds.inserted} inserted/updated, ${this.stats.runwayEnds.skipped} skipped`,
+      `Runway Ends: ${this.stats.runwayEnds.inserted} inserted/updated, ${this.stats.runwayEnds.skipped} skipped`
     );
     console.log(
-      `Frequencies: ${this.stats.frequencies.inserted} inserted/updated, ${this.stats.frequencies.skipped} skipped`,
+      `Frequencies: ${this.stats.frequencies.inserted} inserted/updated, ${this.stats.frequencies.skipped} skipped`
     );
     console.log("\nImport complete.");
   }

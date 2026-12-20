@@ -29,7 +29,7 @@ Primary airport identity and location metadata.
 | `is_public_use`      | `BOOLEAN`  |                             |                     |
 | `latitude`           | `REAL`     | `NOT NULL`                  |                     |
 | `longitude`          | `REAL`     | `NOT NULL`                  |                     |
-| `elevation_ft`       | `INTEGER`  | `NOT NULL`                  |                     |
+| `elevation_ft`       | `INTEGER`  |                             |                     |
 | `country`            | `TEXT`     | `NOT NULL`                  |                     |
 | `country_code`       | `TEXT`     | `NOT NULL`                  |                     |
 | `state`              | `TEXT`     |                             |                     |
@@ -65,8 +65,8 @@ Per-end runway metadata (typically two rows per runway, e.g. `09` and `27`).
 | `runway_id`              | `INTEGER` | `NOT NULL`, `FOREIGN KEY` |         |
 | `ident`                  | `TEXT`    | `NOT NULL`                |         |
 | `heading_degT`           | `REAL`    | `NOT NULL`                |         |
-| `latitude_deg`           | `REAL`    | `NOT NULL`                |         |
-| `longitude_deg`          | `REAL`    | `NOT NULL`                |         |
+| `latitude_deg`           | `REAL`    |                           |         |
+| `longitude_deg`          | `REAL`    |                           |         |
 | `displaced_threshold_ft` | `INTEGER` |                           |         |
 | `elevation_ft`           | `INTEGER` |                           |         |
 
