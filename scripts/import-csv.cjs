@@ -16,6 +16,7 @@ const DEFAULT_DB_PATH = path.join(__dirname, "..", "dist", "airports.sqlite");
 function resolveCsvDir() {
   const candidates = [
     path.join(__dirname, "..", "data"),
+    path.join(__dirname, "..", "data/ourairport"),
     path.join(__dirname, "..", "tmp"),
   ];
 
