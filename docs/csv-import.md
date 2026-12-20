@@ -144,7 +144,7 @@ npm run build:full
 | --- | --- |
 | `ARPT_STATUS` (CI/CP), `OWNERSHIP_TYPE_CODE` (MA/MN/MR), `FACILITY_USE_CODE` | `airports.status`: closed, military (military owner and not public use), private (PR), else operational |
 | `FACILITY_USE_CODE = PU` | `airports.is_public_use` |
-| `TWR_TYPE_CODE` (ATCT*) | `airports.has_tower` |
+| `TWR_TYPE_CODE` (ATCT*) | `airports.has_tower` (set when NASR says ATCT or a tower frequency exists) |
 | `COUNTY_NAME`, `MAG_VARN`, `ELEV` (fills missing only) | `county`, `magnetic_variation` (west is negative), `elevation_ft` |
 | `FUEL_TYPES` | `fuel_available` |
 | `TRNS_STRG_HGR_FLAG`, `TRNS_STRG_TIE_FLAG` | `infrastructure.has_hangars`, `has_tie_downs` (`has_fbo` stays NULL: NASR has no FBO flag) |
