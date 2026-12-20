@@ -34,6 +34,7 @@ jobs:
   merge:
     name: Merge pull requests that passed CI
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # A failed or cancelled CI run cannot make any pull request mergeable, so skip the job
     # (a skipped job is not billed). Other triggers always run.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'

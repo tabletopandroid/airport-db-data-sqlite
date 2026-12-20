@@ -24,6 +24,8 @@ npm test               # tests against dist/airports.sqlite
 
 `npm run build:full` rewrites `dist/airports.sqlite`, which is tracked. Only commit a rebuilt database when the change is meant to ship a new database (a data sync or an importer change), never as a side effect of running tests.
 
+CI (`.github/workflows/ci.yml`) runs on pull requests. To save Actions minutes it skips everything for docs-only changes and rebuilds the DB (about 80 s) only when `data/`, `scripts/` or `package*.json` change; otherwise the tests read the committed DB. The `Build, lint, and test` check always reports.
+
 ## Tests
 
 Tests use the built-in `node:test` runner and live in `test/*.test.js`. They are black-box checks on the built database, so run `npm run build:full` first. Set `AIRPORTS_DB` to test a database built somewhere else.

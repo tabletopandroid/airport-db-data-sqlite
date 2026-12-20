@@ -1,10 +1,8 @@
 name: CI
 
+# Runs on pull requests only: a merge is a squash of a PR that already passed.
 on:
   pull_request:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: read
@@ -15,30 +13,53 @@ concurrency:
 
 jobs:
   verify:
-    # Auto Merge requires a check with exactly this name.
+    # Auto Merge requires a check with exactly this name, so the job always starts and
+    # the steps after "Work out what changed" are skipped when nothing relevant changed.
     name: Build, lint, and test
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # On a pull request, HEAD is the merge commit and HEAD^1 is the base branch.
+      #   run     - anything other than docs changed: lint and test
+      #   rebuild - the importer, its inputs or its dependencies changed: rebuild the DB first
+      #             (about 80 s). Otherwise the tests read the committed DB.
+      - name: Work out what changed
+        id: scope
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD)
+          code=$(echo "$files" | grep -Ev '(\.md$|^docs/)' || true)
+          rebuild=$(echo "$files" | grep -E '^(data/|scripts/|package(-lock)?\.json$)' || true)
+          echo "run=$([ -n "$code" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "rebuild=$([ -n "$rebuild" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
 
       - name: Setup Node.js
+        if: steps.scope.outputs.run == 'true'
         uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
 
       - name: Install dependencies
+        if: steps.scope.outputs.run == 'true'
         run: npm ci
 
       - name: Lint
+        if: steps.scope.outputs.run == 'true'
         run: npm run lint
 
       # Rebuilds dist/airports.sqlite from data/*.csv, so the tests check what the
       # importer produces now, not the database that is committed.
       - name: Build database
+        if: steps.scope.outputs.rebuild == 'true'
         run: npm run build:full
 
       - name: Test
+        if: steps.scope.outputs.run == 'true'
         run: npm test

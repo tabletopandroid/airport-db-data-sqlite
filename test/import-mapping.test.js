@@ -1,13 +1,13 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { AFTER_IMPORT_FIXES, openDb } from "./helpers.js";
+import { openDb } from "./helpers.js";
 
 /**
  * How the import maps OurAirports values: frequency type codes, surface codes,
  * runway end headings and the derived airport status. These read the built
  * database, so they exercise `scripts/import-csv.cjs` without importing it.
  */
-describe("import mapping", AFTER_IMPORT_FIXES, () => {
+describe("import mapping", () => {
   let db;
   before(() => {
     db = openDb();
