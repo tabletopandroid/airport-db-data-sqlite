@@ -136,6 +136,24 @@ For a full refresh from source CSVs:
 npm run build:full
 ```
 
+## FAA NASR merge
+
+`scripts/import-nasr.cjs` runs after the OurAirports import (`npm run import-data` runs both). It reads `data/nasr/APT_BASE.csv`, `APT_RWY.csv` and `APT_RWY_END.csv` from the FAA 28-day NASR subscription (CSV_Data zip). Airports are matched by `ICAO_ID`, then by FAA identifier plus state, then by a unique FAA identifier. Airports outside NASR keep their OurAirports values.
+
+| NASR | Database |
+| --- | --- |
+| `ARPT_STATUS` (CI/CP), `OWNERSHIP_TYPE_CODE` (MA/MN/MR), `FACILITY_USE_CODE` | `airports.status`: closed, military (military owner and not public use), private (PR), else operational |
+| `FACILITY_USE_CODE = PU` | `airports.is_public_use` |
+| `TWR_TYPE_CODE` (ATCT*) | `airports.has_tower` |
+| `COUNTY_NAME`, `MAG_VARN`, `ELEV` (fills missing only) | `county`, `magnetic_variation` (west is negative), `elevation_ft` |
+| `FUEL_TYPES` | `fuel_available` |
+| `TRNS_STRG_HGR_FLAG`, `TRNS_STRG_TIE_FLAG` | `infrastructure.has_hangars`, `has_tie_downs` (`has_fbo` stays NULL: NASR has no FBO flag) |
+| `EFF_DATE` | `operational.airac_cycle` (NASR effective date) |
+| `APT_RWY.SURFACE_TYPE_CODE` | `runways.surface`, only where it was `unknown` |
+| `APT_RWY_END` position, `TRUE_ALIGNMENT`, displaced threshold, elevation | `runway_ends`; position and true heading only where the end had no coordinates |
+
+To refresh: download the new cycle, replace the three CSVs in `data/nasr/`, and run `npm run build:full`.
+
 ## Troubleshooting
 
 ### Database file not found
