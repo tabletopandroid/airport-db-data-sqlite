@@ -61,6 +61,8 @@ sync: update source CSVs from OurAirports (refs ourairports#1234)
 
 ## Pull Request Expectations
 
+Run `npm run build:full`, `npm run lint` and `npm test` before opening a PR. CI runs the same steps. See [AGENTS.md](./AGENTS.md) for tests, branching, and the protected paths that only the owner merges.
+
 Include in every PR:
 
 - What changed and why
@@ -72,6 +74,7 @@ Include in every PR:
 - Project overview: [README.md](./README.md)
 - Schema source of truth: [docs/schema.md](./docs/schema.md)
 - CSV import behavior: [docs/csv-import.md](./docs/csv-import.md)
+- Agent and contributor rules: [AGENTS.md](./AGENTS.md)
 - Publishing process: [docs/publishing.md](./docs/publishing.md)
 
 ## License

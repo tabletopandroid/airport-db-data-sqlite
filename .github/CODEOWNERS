@@ -1,0 +1,8 @@
+# Protected paths: changes here need the owner's review and merge.
+# Keep this list in sync with "Protected paths" in AGENTS.md and the list in
+# .github/workflows/auto-merge.yml. The Auto Merge workflow is what keeps these PRs for the
+# owner; GitHub only enforces this file when branch protection requires code owner review.
+/.github/workflows/*.yml @fergatron
+/.github/CODEOWNERS @fergatron
+/.changeset/config.json @fergatron
+/scripts/github-release.js @fergatron
