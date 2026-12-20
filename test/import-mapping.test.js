@@ -36,11 +36,11 @@ describe("import mapping", () => {
       assert.ok(scalar("SELECT COUNT(*) FROM frequencies WHERE tower IS NOT NULL") > 2000);
     });
 
-    it("flags exactly the airports with a tower frequency as has_tower", () => {
+    it("flags every airport with a tower frequency as has_tower", () => {
       assert.equal(
         scalar(
           `SELECT COUNT(*) FROM airports a LEFT JOIN frequencies f ON f.airport_id = a.id
-           WHERE (a.has_tower = 1) <> (f.tower IS NOT NULL)`,
+           WHERE f.tower IS NOT NULL AND a.has_tower = 0`,
         ),
         0,
       );

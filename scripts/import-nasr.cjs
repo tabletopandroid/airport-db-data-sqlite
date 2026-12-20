@@ -131,7 +131,9 @@ function main() {
 
   const updateAirport = db.prepare(`
     UPDATE airports SET
-      status = ?, is_public_use = ?, has_tower = ?,
+      status = CASE WHEN status = 'closed' THEN 'closed' ELSE ? END,
+      is_public_use = CASE WHEN status = 'closed' THEN 0 ELSE ? END,
+      has_tower = MAX(has_tower, ?),
       county = COALESCE(?, county),
       magnetic_variation = COALESCE(?, magnetic_variation),
       elevation_ft = COALESCE(elevation_ft, ?),
