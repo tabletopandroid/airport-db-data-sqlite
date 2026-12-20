@@ -24,7 +24,8 @@
   "exports": {
     ".": {
       "default": "./dist/index.js"
-    }
+    },
+    "./sqlite": "./dist/airports.sqlite"
   },
   "scripts": {
     "build": "npm run copy-entry",
