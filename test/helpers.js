@@ -15,11 +15,3 @@ export const DB_PATH =
 export function openDb() {
   return new Database(DB_PATH, { readonly: true, fileMustExist: true });
 }
-
-/**
- * Marks a test that needs the import fixes from PR #2 (frequency codes, surface
- * codes, status heuristic). Remove the spread once that PR is merged.
- */
-export const AFTER_IMPORT_FIXES = {
-  todo: "needs the import fixes from PR #2; remove this marker once it is merged",
-};
